@@ -1,0 +1,40 @@
+---
+description: Next.js App Router 아키텍처 규칙(라우트 얇게, domain 중심, RSC 우선)
+globs: "app/**/*,domain/**/*,lib/**/*,middleware.ts"
+alwaysApply: false
+---
+
+# 아키텍처: Next.js App Router + domain 중심
+
+## 레이어링 원칙(중복 최소화)
+
+- **`app/`는 얇게**: 라우팅/조립/권한 게이팅만 담당. 비즈니스 로직은 `domain/`로 이동.
+- **`domain/`이 단일 소스**: Auth/Profile/Posts/AI/Analytics 규칙과 유스케이스를 도메인에 캡슐화.
+- **`lib/`는 인프라/클라이언트**: Supabase 클라이언트 생성, env, 공용 유틸만 둔다.
+
+## 라우트 그룹 규칙
+
+- 공개 영역: `app/(public)/...`
+- 인증 영역: `app/(auth)/...`
+- 보호 영역: `app/(app)/...` (로그인 필요)
+- API: `app/api/...` (AI, stats 등)
+
+## React Server Components(RSC) 우선
+
+- 가능한 한 **Server Component**로 페이지를 구성합니다.
+- **`"use client"`는 최소 범위**(웹 API, 입력/상태/상호작용이 필요한 작은 컴포넌트에만)로 제한합니다.
+- 데이터 페칭은 기본적으로 서버에서 수행하고, 클라이언트는 표현/상호작용에 집중합니다.
+
+## 로딩/에러 상태
+
+- 데이터 페칭이 있는 화면은 **로딩/에러 상태**를 반드시 설계합니다.
+- 예상 가능한 실패(권한/검증/빈 데이터)는 사용자에게 친절한 메시지로 처리합니다.
+
+## 파일 배치 규칙(권장)
+
+- `domain/<feature>/model.ts`: 도메인 타입/불변 규칙
+- `domain/<feature>/queries.ts`: 조회(use-case)
+- `domain/<feature>/mutations.ts`: 변경(use-case)
+- `domain/<feature>/components/*`: 도메인 전용 UI(폴리시/필드와 밀접)
+- `components/ui/*`: shadcn/ui 등 순수 UI(도메인/DB 의존 금지)
+

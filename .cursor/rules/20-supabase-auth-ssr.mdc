@@ -1,0 +1,52 @@
+---
+description: Supabase Auth SSR 규칙(@supabase/ssr, cookie getAll/setAll, auth-helpers 금지)
+globs: "lib/supabase/**/*,middleware.ts,app/(auth)/**/*,app/(app)/**/*,app/api/**/*"
+alwaysApply: false
+---
+
+# Supabase Auth SSR 규칙 (중요)
+
+이 프로젝트는 Supabase Auth를 **SSR 친화적으로** 구성해야 합니다.
+
+## ✅ 필수 패키지/패턴
+
+- **반드시 `@supabase/ssr` 사용**
+- 쿠키 브릿지는 **반드시 `getAll` / `setAll` 패턴만** 사용
+
+예시(개념 스니펫):
+
+```ts
+// ✅ cookie bridge는 getAll/setAll만
+cookies: {
+  getAll() {
+    return cookieStore.getAll()
+  },
+  setAll(cookiesToSet) {
+    cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options))
+  },
+}
+```
+
+## ❌ 절대 금지(깨지는 패턴)
+
+- `@supabase/auth-helpers-nextjs` import 금지
+- cookie 단일 메서드(`get`, `set`, `remove`) 기반 구현 금지
+
+## 구현 위치(표준)
+
+- 브라우저 클라이언트: `lib/supabase/client.ts`
+- 서버 클라이언트: `lib/supabase/server.ts`
+- 세션 갱신 미들웨어: 루트 `middleware.ts` (+ 필요시 `lib/supabase/middleware.ts` 유틸)
+
+## 구현 시 체크리스트(생성 전 검증)
+
+- [ ] `@supabase/ssr`에서 `createBrowserClient` / `createServerClient`를 사용했는가?
+- [ ] 쿠키는 `getAll` / `setAll`만 사용했는가?
+- [ ] `auth-helpers-nextjs`를 사용하지 않았는가?
+- [ ] 미들웨어에서 `supabase.auth.getUser()`를 호출해 세션을 동기화하는가?
+
+## RLS와 권한의 관계
+
+- 클라이언트가 직접 DB에 접근하더라도, 최종 권한은 **RLS**가 강제합니다.
+- 도메인 `mutations.ts`는 항상 “작성자/본인” 제약을 전제하고 설계합니다.
+

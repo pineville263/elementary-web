@@ -1,0 +1,4 @@
+---
+globs: domain/**/*.ts
+alwaysApply: false
+---
